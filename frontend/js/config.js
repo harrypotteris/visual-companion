@@ -1,4 +1,4 @@
-/* ==========================================
+API_BASE: "https://visual-companion.onrender.com",/* ==========================================
    VISUAL COMPANION — CONFIG
    v2.1 — added recognize + deletePerson endpoints
 ========================================== */
@@ -7,7 +7,7 @@ window.Config = {
   /* ===============================
      Backend API
   =============================== */
-  API_BASE: "https://visual-companion-backend.onrender.com",
+  API_BASE: "https://visual-companion.onrender.com",
   ENDPOINTS: {
     describe:     "/describe",
     savePerson:   "/save-person",
