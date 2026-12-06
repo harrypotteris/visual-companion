@@ -1,30 +1,34 @@
 "use strict";
 const OpenAI = require("openai");
 
-const PROVIDER = (process.env.AI_PROVIDER || "openai").toLowerCase();
+const PROVIDER = (process.env.AI_PROVIDER || "gemini").toLowerCase();
 
-let client;
+let client, MODEL;
 if (PROVIDER === "nvidia") {
   client = new OpenAI({
     apiKey: process.env.NVIDIA_API_KEY,
     baseURL: "https://integrate.api.nvidia.com/v1",
   });
+  MODEL = process.env.NVIDIA_MODEL || "google/gemma-4-31b-it";
+} else if (PROVIDER === "gemini") {
+  client = new OpenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+  });
+  MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 } else {
   client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  MODEL = "gpt-4o";
 }
-
-const MODEL = PROVIDER === "nvidia"
-  ? (process.env.NVIDIA_MODEL || "meta/llama-3.2-90b-vision-instruct")
-  : "gpt-4o";
+console.log(`AI provider: ${PROVIDER}, model: ${MODEL}`);
 
 async function analyzeImage(imageBuffer, mimeType, prompt) {
-  const base64Image = imageBuffer.toString("base64");
-  const dataUrl = `data:${mimeType};base64,${base64Image}`;
+  const dataUrl = `data:${mimeType};base64,${imageBuffer.toString("base64")}`;
   const response = await client.chat.completions.create({
     model: MODEL,
     max_tokens: 512,
     messages: [{ role: "user", content: [
-      { type: "image_url", image_url: { url: dataUrl, detail: "auto" } },
+      { type: "image_url", image_url: { url: dataUrl } },
       { type: "text", text: prompt }
     ]}],
   });
