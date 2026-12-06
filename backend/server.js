@@ -29,7 +29,16 @@ app.post("/describe", upload.single("image"), async (req, res) => {
   }
 });
 
-/* Lists model IDs your NVIDIA key can see: /models?q=vision */
+/* ---------- DEBUG ROUTES (delete once everything works) ---------- */
+
+app.get("/whoami", (req, res) => {
+  res.json({
+    provider: process.env.AI_PROVIDER,
+    nvidiaModel: process.env.NVIDIA_MODEL,
+    hasKey: !!process.env.NVIDIA_API_KEY
+  });
+});
+
 app.get("/models", async (req, res) => {
   try {
     const r = await fetch("https://integrate.api.nvidia.com/v1/models", {
@@ -44,7 +53,36 @@ app.get("/models", async (req, res) => {
   }
 });
 
-/* Face features disabled: stubs so the frontend doesn't break */
+app.get("/probe", async (req, res) => {
+  const img = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const ids = (req.query.ids || "google/gemma-3-12b-it,google/gemma-3-4b-it").split(",");
+  const out = {};
+  for (const model of ids) {
+    try {
+      const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.NVIDIA_API_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model, max_tokens: 20,
+          messages: [{ role: "user", content: [
+            { type: "image_url", image_url: { url: `data:image/png;base64,${img}` } },
+            { type: "text", text: "Say hi" }
+          ]}]
+        })
+      });
+      out[model] = { status: r.status, body: (await r.text()).slice(0, 200) };
+    } catch (e) {
+      out[model] = { error: e.message };
+    }
+  }
+  res.json(out);
+});
+
+/* ---------- Face features disabled: stubs so the frontend doesn't break ---------- */
+
 app.post("/recognize", upload.single("image"), (req, res) => {
   res.json({ name: null, reason: "disabled" });
 });
