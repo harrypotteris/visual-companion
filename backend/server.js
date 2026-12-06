@@ -29,6 +29,21 @@ app.post("/describe", upload.single("image"), async (req, res) => {
   }
 });
 
+/* Lists model IDs your NVIDIA key can see: /models?q=vision */
+app.get("/models", async (req, res) => {
+  try {
+    const r = await fetch("https://integrate.api.nvidia.com/v1/models", {
+      headers: { Authorization: `Bearer ${process.env.NVIDIA_API_KEY}` }
+    });
+    const j = await r.json();
+    const q = (req.query.q || "").toLowerCase();
+    const ids = (j.data || []).map(m => m.id).filter(id => id.toLowerCase().includes(q));
+    res.json({ status: r.status, count: ids.length, ids });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 /* Face features disabled: stubs so the frontend doesn't break */
 app.post("/recognize", upload.single("image"), (req, res) => {
   res.json({ name: null, reason: "disabled" });
