@@ -14,7 +14,7 @@ if (PROVIDER === "nvidia") {
 }
 
 const MODEL = PROVIDER === "nvidia"
-  ? "meta/llama-3.2-11b-vision-instruct"
+  ? (process.env.NVIDIA_MODEL || "meta/llama-3.2-90b-vision-instruct")
   : "gpt-4o";
 
 async function analyzeImage(imageBuffer, mimeType, prompt) {
