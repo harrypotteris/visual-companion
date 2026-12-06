@@ -9,7 +9,7 @@ if (PROVIDER === "nvidia") {
     apiKey: process.env.NVIDIA_API_KEY,
     baseURL: "https://integrate.api.nvidia.com/v1",
   });
-  MODEL = process.env.NVIDIA_MODEL || "google/gemma-4-31b-it";
+  MODEL = process.env.NVIDIA_MODEL || "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
 } else if (PROVIDER === "gemini") {
   client = new OpenAI({
     apiKey: process.env.GEMINI_API_KEY,
@@ -26,13 +26,18 @@ async function analyzeImage(imageBuffer, mimeType, prompt) {
   const dataUrl = `data:${mimeType};base64,${imageBuffer.toString("base64")}`;
   const response = await client.chat.completions.create({
     model: MODEL,
-    max_tokens: 512,
+    max_tokens: 2048,
     messages: [{ role: "user", content: [
       { type: "image_url", image_url: { url: dataUrl } },
       { type: "text", text: prompt }
     ]}],
   });
-  return response.choices?.[0]?.message?.content?.trim() || "No description available.";
+  const text = response.choices?.[0]?.message?.content?.trim();
+  if (!text) {
+    console.warn("⚠️ Empty content, finish_reason:", response.choices?.[0]?.finish_reason);
+    return "I couldn't describe that. Please try again.";
+  }
+  return text;
 }
 
 async function describeScene(buf, mime) {
